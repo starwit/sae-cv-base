@@ -1,0 +1,75 @@
+name: Build and test sae-cv-base variant
+description: >
+  Exports the variant's requirements, builds the image into the local Docker daemon,
+  runs the smoke test and reports the image size. Does not push.
+
+inputs:
+  variant:
+    description: "cuda, openvino or cpu"
+    required: true
+  image:
+    description: "Full image reference to tag the build with, e.g. starwitorg/sae-cv-base:1.0.0-cuda"
+    required: true
+  version:
+    description: "Version written into the image label"
+    required: true
+
+outputs:
+  size:
+    description: "Human-readable image size"
+    value: ${{ steps.size.outputs.size }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+
+    - name: Install and configure Poetry
+      uses: snok/install-poetry@v1
+      with:
+        version: '2.2.1'
+
+    - name: Export requirements
+      shell: bash
+      run: |
+        # @latest is required: on self-hosted runners the poetry config dir persists
+        # and may already declare the plugin, which makes a plain `self add` a no-op
+        # even though the freshly created poetry venv does not contain it.
+        poetry self add poetry-plugin-export@latest
+        poetry -C "variants/${{ inputs.variant }}" export --without-hashes -o requirements.txt
+        cat "variants/${{ inputs.variant }}/requirements.txt"
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: ./Dockerfile
+        target: ${{ inputs.variant }}
+        build-args: VERSION=${{ inputs.version }}
+        load: true
+        tags: ${{ inputs.image }}
+        cache-from: type=local,src=/home/githubrunner/.buildx-cache-sae-cv-base-${{ inputs.variant }}
+        cache-to: type=local,dest=/home/githubrunner/.buildx-cache-sae-cv-base-${{ inputs.variant }},mode=max
+
+    - name: Smoke test
+      shell: bash
+      run: scripts/smoke_test.sh "${{ inputs.image }}" "${{ inputs.variant }}"
+
+    - name: Report image size
+      id: size
+      shell: bash
+      run: |
+        SIZE="$(numfmt --to=iec --suffix=B "$(docker image inspect --format '{{.Size}}' "${{ inputs.image }}")")"
+        echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+        echo "Image size of ${{ inputs.image }}: $SIZE"
+        {
+          echo "| Image | Size |"
+          echo "| --- | --- |"
+          echo "| \`${{ inputs.image }}\` | $SIZE |"
+        } >> "$GITHUB_STEP_SUMMARY"

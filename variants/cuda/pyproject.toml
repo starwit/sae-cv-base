@@ -1,0 +1,35 @@
+# Dependencies of the "cuda" variant of sae-cv-base.
+# The image version lives in /VERSION, not here.
+# All pins are exact on purpose. Update the lock with `poetry lock` (never --regenerate).
+[project]
+name = "sae-cv-base-cuda"
+description = "sae-cv-base for NVIDIA GPUs (PyTorch CUDA 12.8, TensorRT)"
+authors = [
+    {name = "flonix8",email = "flstanek@googlemail.com"}
+]
+requires-python = ">=3.13"
+dynamic = ["dependencies"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.requires-plugins]
+poetry-plugin-export = ">=1.8"
+
+[tool.poetry.dependencies]
+ultralytics = "8.3.191"
+torch = {version = "2.7.1+cu128", source = "pytorch-cu128"}
+torchvision = {version = "0.22.1+cu128", source = "pytorch-cu128"}
+tensorrt-cu12 = {version = "10.13.2.6", source = "nvidia"}
+tensorrt-cu12-libs = {version = "10.13.2.6", source = "nvidia"}
+tensorrt-cu12-bindings = {version = "10.13.2.6", source = "nvidia"}
+
+[[tool.poetry.source]]
+name = "nvidia"
+url = "https://pypi.nvidia.com/"
+priority = "supplemental"
+
+[[tool.poetry.source]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+priority = "explicit"

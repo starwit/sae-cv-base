@@ -1,0 +1,28 @@
+# Dependencies of the "openvino" variant of sae-cv-base.
+# The image version lives in /VERSION, not here.
+# All pins are exact on purpose. Update the lock with `poetry lock` (never --regenerate).
+[project]
+name = "sae-cv-base-openvino"
+description = "sae-cv-base for Intel GPUs/CPUs (OpenVINO + Intel GPU runtime, CPU-only PyTorch)"
+authors = [
+    {name = "flonix8",email = "flstanek@googlemail.com"}
+]
+requires-python = ">=3.13"
+dynamic = ["dependencies"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.requires-plugins]
+poetry-plugin-export = ">=1.8"
+
+[tool.poetry.dependencies]
+ultralytics = "8.3.191"
+torch = {version = "2.7.1+cpu", source = "pytorch-cpu"}
+torchvision = {version = "0.22.1+cpu", source = "pytorch-cpu"}
+openvino = "2025.4.1"
+
+[[tool.poetry.source]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+priority = "explicit"

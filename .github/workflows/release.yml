@@ -1,0 +1,116 @@
+name: Create release
+
+# Bumps VERSION, turns the "Unreleased" section of CHANGELOG.md into the new version's section,
+# tags and creates the GitHub release, then builds, tests and pushes every variant as
+# starwitorg/sae-cv-base:<version>-<variant>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versionChoice:
+        type: choice
+        required: true
+        description: Version Change
+        options:
+        - patch
+        - minor
+        - major
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOCKERHUB_USERNAME: starwit
+
+jobs:
+  create-release:
+    name: Create new release
+    runs-on: [self-hosted, linux, X64]
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install GH CLI
+        uses: dev-hanz-ops/install-gh-cli-action@v0.2.1
+
+      - name: Bump version and cut changelog
+        id: prepare
+        run: |
+          VERSION=$(python scripts/prepare_release.py "$VERSION_CHOICE" --notes "$RUNNER_TEMP/release-notes.md")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "New version: $VERSION"
+        env:
+          VERSION_CHOICE: ${{ inputs.versionChoice }}
+
+      - name: Commit, tag and push
+        run: |
+          git config user.email "code@starwit.de"
+          git config user.name "Starwit"
+          git commit -m "Release $VERSION" VERSION CHANGELOG.md
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin HEAD "refs/tags/$VERSION"
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+
+      - name: Create GitHub release
+        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-docker:
+    name: Build and publish ${{ matrix.variant }}
+    needs: create-release
+    runs-on: [self-hosted, linux, X64]
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [cuda, openvino, cpu]
+    env:
+      VERSION: ${{ needs.create-release.outputs.version }}
+      IMAGE: starwitorg/sae-cv-base:${{ needs.create-release.outputs.version }}-${{ matrix.variant }}
+
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.create-release.outputs.version }}
+
+      - name: Build and test
+        uses: ./.github/actions/build-variant
+        with:
+          variant: ${{ matrix.variant }}
+          version: ${{ env.VERSION }}
+          image: ${{ env.IMAGE }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Rebuilds from the cache filled by the tested build above, adding SBOM and provenance on push
+      - name: Push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: ${{ matrix.variant }}
+          build-args: VERSION=${{ env.VERSION }}
+          sbom: true
+          provenance: mode=max
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=local,src=/home/githubrunner/.buildx-cache-sae-cv-base-${{ matrix.variant }}
