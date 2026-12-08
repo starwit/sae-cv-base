@@ -7,7 +7,7 @@ description = "sae-cv-base for NVIDIA GPUs (PyTorch CUDA 12.8, TensorRT)"
 authors = [
     {name = "flonix8",email = "flstanek@googlemail.com"}
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 dynamic = ["dependencies"]
 
 [tool.poetry]

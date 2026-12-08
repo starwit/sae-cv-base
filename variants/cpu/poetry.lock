@@ -1532,5 +1532,5 @@ zstd = ["zstandard (>=0.18.0)"]
 
 [metadata]
 lock-version = "2.1"
-python-versions = ">=3.13"
-content-hash = "20cbb01e75268ef3f0f6f1a840ea196b006acaaa9d9746a25cc3232cbd5c4833"
+python-versions = ">=3.13,<3.14"
+content-hash = "c3e253b08d371783f20cbb378c33a609a747b78f9af99d47db511474e8ed05b8"
