@@ -45,6 +45,11 @@ jobs:
       - name: Install GH CLI
         uses: dev-hanz-ops/install-gh-cli-action@v0.2.1
 
+      # Self-hosted runners reuse their clone: checkout cleans files but keeps tags from earlier
+      # (possibly failed) runs. Drop them so only the tags on GitHub count.
+      - name: Drop stale local tags
+        run: git tag -l | xargs -r git tag -d
+
       - name: Bump version and cut changelog
         id: prepare
         run: |
@@ -56,6 +61,10 @@ jobs:
 
       - name: Commit, tag and push
         run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" > /dev/null; then
+            echo "::error::Tag $VERSION already exists on GitHub"
+            exit 1
+          fi
           git config user.email "code@starwit.de"
           git config user.name "Starwit"
           git commit -m "Release $VERSION" VERSION CHANGELOG.md
