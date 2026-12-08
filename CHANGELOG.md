@@ -8,6 +8,8 @@ Images are published as `starwitorg/sae-cv-base:<version>-<variant>` (variants: 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 First release from this repository. All library versions are the same as in the legacy all-in-one image `0.3.0`.
 Only the split into variants removes packages, and the `openvino`/`cpu` variants use the CPU build of the same PyTorch release.
 
@@ -35,4 +37,5 @@ Only the split into variants removes packages, and the `openvino`/`cpu` variants
 Versions `0.1.0` to `0.3.0` were single all-in-one images built by hand from
 [starwit/build-containers](https://github.com/starwit/build-containers/tree/main/sae-cv-base).
 
-[Unreleased]: https://github.com/starwit/sae-cv-base/commits/main
+[Unreleased]: https://github.com/starwit/sae-cv-base/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/starwit/sae-cv-base/releases/tag/1.0.0
