@@ -1,0 +1,5 @@
+.venv
+.poetry
+# exported from each variant's poetry.lock at build time
+variants/*/requirements.txt
+release-notes.md

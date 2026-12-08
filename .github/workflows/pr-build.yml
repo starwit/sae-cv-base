@@ -1,0 +1,40 @@
+name: PR build
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test ${{ matrix.variant }}
+    runs-on: [self-hosted, linux, X64]
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [cuda, openvino, cpu]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Read version
+        run: echo "VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
+
+      - name: Build and test
+        uses: ./.github/actions/build-variant
+        with:
+          variant: ${{ matrix.variant }}
+          version: ${{ env.VERSION }}-pr
+          image: sae-cv-base-pr:${{ github.run_id }}-${{ matrix.variant }}
+
+      - name: Remove test image
+        if: always()
+        run: docker image rm -f "sae-cv-base-pr:${{ github.run_id }}-${{ matrix.variant }}" || true
