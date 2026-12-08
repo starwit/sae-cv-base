@@ -64,8 +64,9 @@ jobs:
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
 
+      # The tag was pushed above, so gh uses it (gh 2.14 from install-gh-cli-action has no --verify-tag)
       - name: Create GitHub release
-        run: gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+        run: gh release create "$VERSION" --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
